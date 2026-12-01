@@ -54,7 +54,7 @@ if (project.hasProperty("snapshots")) {
 
 dependencies {
     api group: 'com.smartgridready', name: 'sgr-driver-api', version: "2.4.0${sgr_driver_suffix}"
-    implementation group: 'com.ghgande', name: 'j2mod', version: '3.2.1'
+    implementation group: 'com.ghgande', name: 'j2mod', version: '3.4.0'
     implementation group: 'org.slf4j', name: 'slf4j-api', version: '2.0.17'
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'    // latest version compatible with JDK 11
