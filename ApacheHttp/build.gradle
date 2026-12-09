@@ -39,26 +39,52 @@ java {
     targetCompatibility = JavaVersion.VERSION_11
 }
 
-// use release versions by default (no suffix)
-def sgr_driver_suffix = ''
+// SGr dependencies are declared as version ranges. Release versions are used by default;
+// snapshots can be enabled per dependency via -Psnapshots=... or the 'snapshots' property in gradle.properties.
+def sgrDeps = [
+    'sgr-driver-api'       : [scope: 'api',             coord: 'com.smartgridready:sgr-driver-api',       range: '[2.4, 3.0)'],
+]
+def snapshotKeys = (findProperty('snapshots') ?: '').tokenize(',').collect { it.trim() } as Set
 
-// use snapshots by setting property on commandline, e.g. -Psnapshots=sgr-specification,sgr-driver-api
-if (project.hasProperty("snapshots")) {
-    def snapList = project.getProperty("snapshots").split(',')
-    if (snapList.contains("sgr-driver-api")) {
-        println "using snapshots of sgr-driver-api"
-        sgr_driver_suffix = '-SNAPSHOT'
+// derive the snapshot version from the lower bound of the range, e.g. [2.4, 3.0) -> 2.4-SNAPSHOT
+def snapshotOf = { String range -> range.substring(1).split(',')[0].trim() + '-SNAPSHOT' }
+
+// Only the explicitly opted-in SGr dependencies (see -Psnapshots=...) may resolve to snapshots;
+// every other dependency is restricted to release versions, so that neither snapshots from the
+// snapshot repository nor locally published snapshots (mavenLocal) creep into a version range.
+// This is enforced during resolution instead of via dependency attributes, because attributes
+// cannot be represented in a published pom file.
+def snapshotModules = snapshotKeys.findAll { sgrDeps.containsKey(it) }
+        .collect { sgrDeps[it].coord } as Set
+
+configurations.configureEach {
+    resolutionStrategy.componentSelection {
+        all { selection ->
+            String module = "${selection.candidate.group}:${selection.candidate.module}"
+            if (selection.candidate.version.endsWith('-SNAPSHOT') && !snapshotModules.contains(module)) {
+                selection.reject("snapshots are not allowed for ${module}; enable them with -Psnapshots=...")
+            }
+        }
     }
 }
 
 dependencies {
-    api group: 'com.smartgridready', name: 'sgr-driver-api', version: "2.4.0${sgr_driver_suffix}"
+    // SGr dependencies: release range by default, snapshot version when opted in via -Psnapshots=...
+    sgrDeps.each { name, d ->
+        if (snapshotKeys.contains(name)) {
+            def version = snapshotOf(d.range)
+            logger.lifecycle("using snapshot ${version} of ${name}")
+            add(d.scope, "${d.coord}:${version}")
+        } else {
+            add(d.scope, "${d.coord}:${d.range}")
+        }
+    }
 
-    implementation group: 'org.apache.httpcomponents.client5', name: 'httpclient5', version: '5.5.1'
-    implementation group: 'org.apache.httpcomponents.client5', name: 'httpclient5-fluent', version: '5.5.1'
-    implementation group: 'commons-io', name: 'commons-io', version: '2.15.1'
+    implementation group: 'org.apache.httpcomponents.client5', name: 'httpclient5', version: '5.6.5'
+    implementation group: 'org.apache.httpcomponents.client5', name: 'httpclient5-fluent', version: '5.6.5'
+    implementation group: 'commons-io', name: 'commons-io', version: '[2.15,3.0)'
 
-    implementation group: 'org.slf4j', name: 'slf4j-api', version: '2.0.17'
+    implementation group: 'org.slf4j', name: 'slf4j-api', version: '[2.0,2.1)'
 }
 
 test {
