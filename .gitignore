@@ -12,3 +12,6 @@
 
 # VS Code
 .vscode
+
+# Claude
+/.claude/*.local.json

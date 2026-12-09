@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- SGr dependencies are declared as version ranges; snapshots can be enabled per dependency via `-Psnapshots=...`
+- non-SGr dependencies are constrained to their current minor version
 - updated HiveMQ client to 1.4.2
 
 
